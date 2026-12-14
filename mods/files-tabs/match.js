@@ -5,9 +5,19 @@ export const MOD = "files-tabs";
 // herdr-html-preview's mod: .html and .htm files open there when it's installed.
 export const HTML_MOD = "html-preview";
 
+// Whether herdr-html-preview would show `file`: .html and .htm, any case.
+export function isHtml(file) {
+  return /\.html?$/i.test(file);
+}
+
+// herdr-html-preview's manifest in the app's folder: it's installed when this file exists.
+export function htmlPreviewManifest(appHome) {
+  return `${appHome.replace(/\/+$/, "")}/mods/${HTML_MOD}/mod.json`;
+}
+
 // The mod a file's viewer tab runs: html-preview for HTML when it's installed, else this one.
 export function viewerMod(file, htmlPreview) {
-  return htmlPreview && /\.html?$/i.test(file) ? HTML_MOD : MOD;
+  return htmlPreview && isHtml(file) ? HTML_MOD : MOD;
 }
 
 // sh script: exits 0 when $1 is a regular file with no NUL byte in its first buffer

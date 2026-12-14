@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, mkdirSync, existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { IS_TEXT, tabName, viewCommand, viewerMod, keepsTree, linkFile, EDIT, LAUNCH, editorName } from "../mods/files-tabs/match.js";
+import { IS_TEXT, tabName, viewCommand, viewerMod, htmlPreviewManifest, keepsTree, linkFile, EDIT, LAUNCH, editorName } from "../mods/files-tabs/match.js";
 
 test("tab names: relative to the space's folder, else ~/, else absolute", () => {
   assert.equal(tabName("/p/a/src/main.py", "/p/a", "/home/u"), "src/main.py");
@@ -37,6 +37,7 @@ test("HTML opens in html-preview only when it's installed", () => {
     assert.equal(viewerMod(f, false), "files-tabs", f);
   }
   for (const f of ["/p/a.md", "/p/a.html.bak", "/p/a.xhtml", "/p/html"]) assert.equal(viewerMod(f, true), "files-tabs", f);
+  assert.equal(htmlPreviewManifest("/h/.config/herdr-app/"), "/h/.config/herdr-app/mods/html-preview/mod.json");
 });
 
 test("viewCommand makes and reuses the given viewer mod's tab", () => {
