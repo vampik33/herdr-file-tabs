@@ -41,6 +41,16 @@ test("Herdr's Ctrl+click on a text file opens a viewer tab named after it", () =
   assert.deepEqual(JSON.parse(json), { name: "main.py", space: "s1", mod: "files-tabs", props: { file, on: null } });
 });
 
+test("an HTML file opens in html-preview when it's installed, else in files-tabs", () => {
+  const { dir, run } = setup(), file = join(dir, "proj", "index.html");
+  writeFileSync(file, "<h1>hi</h1>\n");
+  const opened = () => { const r = run(file); assert.equal(r.status, 0, r.stderr); return JSON.parse(r.did.split("\n").pop().slice("tab.new ".length)).mod; };
+  assert.equal(opened(), "files-tabs");
+  mkdirSync(join(dir, ".config/herdr-app/mods/html-preview"), { recursive: true });
+  writeFileSync(join(dir, ".config/herdr-app/mods/html-preview/mod.json"), "{}");
+  assert.equal(opened(), "html-preview");
+});
+
 test("a file:// link to a file already in a tab selects that tab", () => {
   const { dir, run } = setup([{ id: "t9", name: "main.py" }]);
   const r = run(`file://${join(dir, "proj", "main.py")}`);
