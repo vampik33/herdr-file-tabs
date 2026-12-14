@@ -142,12 +142,13 @@ export default class FilesTabs extends View {
   // installed), or selects the space's tab of that name; anything else opens in its default
   // desktop app.
   open(path, cx) {
-    const file = `${this.root}/${path}`, on = this.on;
+    // The space and its panes as clicked: the space shown can change while mod.json is read.
+    const file = `${this.root}/${path}`, on = this.on, space = spaces().find(s => s.active), shown = panes();
     const fail = body => notify({ title: `Can't open ${path}`, body, level: "error" });
     cx.spawn(async () => {
       try {
         const html = viewerMod(file, true) === HTML_MOD && await readTextFile(`${appHome()}/mods/${HTML_MOD}/mod.json`) !== null;
-        const [command, args] = viewCommand(spaces().find(s => s.active), file, on ? null : home(), on, panes(), viewerMod(file, html));
+        const [command, args] = viewCommand(space, file, on ? null : home(), on, shown, viewerMod(file, html));
         if (command === "tab.select") return run(command, args);
         if (!on && window()?.platform !== "linux") return fail("Opening files works on Linux only");
         const text = await exec("sh", ["-c", IS_TEXT, MOD, file], { on });
