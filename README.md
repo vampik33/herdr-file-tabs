@@ -17,6 +17,10 @@ a preview inside the side panel.
   an error toast with its message.
 - **Other files** (images, PDFs, binaries) open in their default desktop app,
   in its own window, through `xdg-open`.
+- **HTML files** (`.html`, `.htm`) open in
+  [herdr-html-preview](https://github.com/vampik33/herdr-html-preview)'s tab
+  (rendered, source, or a Chrome snapshot) when that mod is installed in
+  `~/.config/herdr-app/mods/html-preview`; otherwise as highlighted code.
 - Clicking a file that already has a viewer tab selects that tab.
 - **Ctrl+click on a file path in terminal text** (Claude Code's and Codex's
   output, compiler errors) opens it the same way, with the optional

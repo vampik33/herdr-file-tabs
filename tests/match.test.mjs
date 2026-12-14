@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, mkdirSync, existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { IS_TEXT, tabName, viewCommand, keepsTree, linkFile, EDIT, LAUNCH, editorName } from "../mods/files-tabs/match.js";
+import { IS_TEXT, tabName, viewCommand, viewerMod, keepsTree, linkFile, EDIT, LAUNCH, editorName } from "../mods/files-tabs/match.js";
 
 test("tab names: relative to the space's folder, else ~/, else absolute", () => {
   assert.equal(tabName("/p/a/src/main.py", "/p/a", "/home/u"), "src/main.py");
@@ -29,6 +29,23 @@ test("with panes, only a tab holding this mod's pane is reused", () => {
   const space = { id: "s", folder: "/p", tabs: [{ id: "b", name: "a.md", named: true }] };
   assert.equal(viewCommand(space, "/p/a.md", null, null, [{ tab: "b", terminal: "t1" }])[0], "tab.new", "a terminal tab of that name");
   assert.deepEqual(viewCommand(space, "/p/a.md", null, null, [{ tab: "b", terminal: "t1" }, { tab: "b", mod: "files-tabs" }]), ["tab.select", { id: "b" }]);
+});
+
+test("HTML opens in html-preview only when it's installed", () => {
+  for (const f of ["/p/a.html", "/p/A.HTM"]) {
+    assert.equal(viewerMod(f, true), "html-preview", f);
+    assert.equal(viewerMod(f, false), "files-tabs", f);
+  }
+  for (const f of ["/p/a.md", "/p/a.html.bak", "/p/a.xhtml", "/p/html"]) assert.equal(viewerMod(f, true), "files-tabs", f);
+});
+
+test("viewCommand makes and reuses the given viewer mod's tab", () => {
+  const space = { id: "s", folder: "/p", tabs: [{ id: "b", name: "a.html", named: true }] };
+  assert.deepEqual(viewCommand(space, "/p/b.html", null, null, [], "html-preview"),
+    ["tab.new", { name: "b.html", space: "s", mod: "html-preview", props: { file: "/p/b.html", on: null } }]);
+  assert.deepEqual(viewCommand(space, "/p/a.html", null, null, [{ tab: "b", mod: "html-preview" }], "html-preview"), ["tab.select", { id: "b" }]);
+  assert.equal(viewCommand(space, "/p/a.html", null, null, [{ tab: "b", mod: "files-tabs" }], "html-preview")[0], "tab.new",
+    "a files-tabs viewer of the file isn't html-preview's");
 });
 
 test("the tree keeps its folder for a focused viewer only within the same space", () => {

@@ -2,6 +2,14 @@
 
 export const MOD = "files-tabs";
 
+// herdr-html-preview's mod: .html and .htm files open there when it's installed.
+export const HTML_MOD = "html-preview";
+
+// The mod a file's viewer tab runs: html-preview for HTML when it's installed, else this one.
+export function viewerMod(file, htmlPreview) {
+  return htmlPreview && /\.html?$/i.test(file) ? HTML_MOD : MOD;
+}
+
 // sh script: exits 0 when $1 is a regular file with no NUL byte in its first buffer
 // (GNU grep's binary check), or empty. In the C locale only NUL makes a file binary.
 export const IS_TEXT = 'test -f "$1" && { [ ! -s "$1" ] || LC_ALL=C grep -qI "" "$1"; }';
@@ -22,12 +30,12 @@ export function tabName(file, folder, home) {
 
 // Opening `file` in a viewer in `space`, as [command, args]: select the tab named after it,
 // else make one. Someone named that tab (`named` is absent in `herdr-app ls`), and with
-// `panes` (`herdr-app ls` lists none) this mod has a pane in it.
-export function viewCommand(space, file, home, on, panes) {
+// `panes` (`herdr-app ls` lists none) the viewer's `mod` has a pane in it.
+export function viewCommand(space, file, home, on, panes, mod = MOD) {
   const name = tabName(file, space?.folder, home);
   const tab = space?.tabs.find(t => t.name === name && t.named !== false
-    && (!panes || panes.some(p => p.tab === t.id && p.mod === MOD)));
-  return tab ? ["tab.select", { id: tab.id }] : ["tab.new", { name, space: space?.id, mod: MOD, props: { file, on } }];
+    && (!panes || panes.some(p => p.tab === t.id && p.mod === mod)));
+  return tab ? ["tab.select", { id: tab.id }] : ["tab.new", { name, space: space?.id, mod, props: { file, on } }];
 }
 
 // Whether the tree keeps `last` (where it pointed): the focused pane is a mod pane, which has no

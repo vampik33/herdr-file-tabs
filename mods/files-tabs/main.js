@@ -4,8 +4,8 @@
 // their default desktop app via xdg-open. bin/xdg-open does the same for Herdr's Ctrl+click.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, Editor, EditorState, TextView } from "gpui-base";
-import { spaces, panes, focused, props, exec, readTextFile, watchFolder, theme, settings, home, window, run, notify } from "herdr";
-import { MOD, IS_TEXT, EDIT, LAUNCH, tabName, viewCommand, keepsTree, editorName } from "./match.js";
+import { spaces, panes, focused, props, exec, readTextFile, watchFolder, theme, settings, home, appHome, window, run, notify } from "herdr";
+import { MOD, HTML_MOD, IS_TEXT, EDIT, LAUNCH, tabName, viewCommand, viewerMod, keepsTree, editorName } from "./match.js";
 
 const LANG = { ts: "js", tsx: "js", mts: "js", cts: "js", jsx: "js", mjs: "js", toml: "yaml", jsonc: "json", svelte: "html", vue: "html" };
 const MAX_TEXT = 400000, RECHECK_MS = 2000;
@@ -138,16 +138,18 @@ export default class FilesTabs extends View {
 
   async close() { this.view?.close(); }
 
-  // A text file opens in a viewer tab named after it, or selects the space's tab of that name;
-  // anything else opens in its default desktop app.
+  // A text file opens in a viewer tab named after it (HTML in herdr-html-preview's, when it's
+  // installed), or selects the space's tab of that name; anything else opens in its default
+  // desktop app.
   open(path, cx) {
     const file = `${this.root}/${path}`, on = this.on;
-    const [command, args] = viewCommand(spaces().find(s => s.active), file, on ? null : home(), on, panes());
-    if (command === "tab.select") return run(command, args);
     const fail = body => notify({ title: `Can't open ${path}`, body, level: "error" });
-    if (!on && window()?.platform !== "linux") return fail("Opening files works on Linux only");
     cx.spawn(async () => {
       try {
+        const html = viewerMod(file, true) === HTML_MOD && await readTextFile(`${appHome()}/mods/${HTML_MOD}/mod.json`) !== null;
+        const [command, args] = viewCommand(spaces().find(s => s.active), file, on ? null : home(), on, panes(), viewerMod(file, html));
+        if (command === "tab.select") return run(command, args);
+        if (!on && window()?.platform !== "linux") return fail("Opening files works on Linux only");
         const text = await exec("sh", ["-c", IS_TEXT, MOD, file], { on });
         if (text.code === 0) run(command, args);
         else if (on) fail(`Not a text file, and it's on ${on}`);
