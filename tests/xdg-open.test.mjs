@@ -22,8 +22,8 @@ function setup(tabs = []) {
   writeFileSync(join(dir, "proj", "main.py"), "print('hi')\n");
   writeFileSync(join(dir, "proj", "logo.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0x00]));
   // Bare environment: the real xdg-open finds no desktop and no window to open, only text fallbacks.
-  const env = { PATH: `${stub}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: dir };
-  const run = (link, viaHerdr = true) => {
+  const run = (link, viaHerdr = true, overrides = {}) => {
+    const env = { PATH: `${stub}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: dir, ...overrides };
     const r = viaHerdr
       ? spawnSync(join(parent, "herdr-app"), ["-c", '"$0" "$1"; exit $?', WRAPPER, link], { env, encoding: "utf8", timeout: 10000 })
       : spawnSync(WRAPPER, [link], { env, encoding: "utf8", timeout: 10000 });
@@ -49,6 +49,22 @@ test("an HTML file opens in html-preview when it's installed, else in files-tabs
   mkdirSync(join(dir, ".config/herdr-app/mods/html-preview"), { recursive: true });
   writeFileSync(join(dir, ".config/herdr-app/mods/html-preview/mod.json"), "{}");
   assert.equal(opened(), "html-preview");
+});
+
+test("Ctrl+click finds HTML preview under XDG_CONFIG_HOME", () => {
+  const { dir, run } = setup(), file = join(dir, "proj", "index.html");
+  const config = join(dir, "custom-config");
+  const preview = join(config, "herdr-app/mods/html-preview");
+  mkdirSync(preview, { recursive: true });
+  writeFileSync(join(preview, "mod.json"), "{}");
+  writeFileSync(file, "<h1>hi</h1>\n");
+  const opened = overrides => {
+    const r = run(file, true, { XDG_CONFIG_HOME: config, ...overrides });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.did.split("\n").pop().slice("tab.new ".length)).mod;
+  };
+  assert.equal(opened({}), "html-preview");
+  assert.equal(opened({ HERDR_APP_HOME: join(dir, "other-app-home") }), "files-tabs");
 });
 
 test("a file:// link to a file already in a tab selects that tab", () => {
