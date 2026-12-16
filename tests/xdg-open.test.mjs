@@ -25,7 +25,7 @@ function setup(tabs = []) {
   const run = (link, viaHerdr = true, overrides = {}) => {
     const env = { PATH: `${stub}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: dir, ...overrides };
     const r = viaHerdr
-      ? spawnSync(join(parent, "herdr-app"), ["-c", '"$0" "$1"; exit $?', WRAPPER, link], { env, encoding: "utf8", timeout: 10000 })
+      ? spawnSync(join(parent, "herdr-app"), ["-c", '"$0" "$1"; exit $?', WRAPPER, link], { cwd: dir, env, encoding: "utf8", timeout: 10000 })
       : spawnSync(WRAPPER, [link], { env, encoding: "utf8", timeout: 10000 });
     return { ...r, did: existsSync(join(dir, "do.log")) ? readFileSync(join(dir, "do.log"), "utf8").trim() : "" };
   };
@@ -65,6 +65,17 @@ test("Ctrl+click finds HTML preview under XDG_CONFIG_HOME", () => {
   };
   assert.equal(opened({}), "html-preview");
   assert.equal(opened({ HERDR_APP_HOME: join(dir, "other-app-home") }), "files-tabs");
+});
+
+test("Ctrl+click ignores a relative XDG_CONFIG_HOME and uses the default config", () => {
+  const { dir, run } = setup(), file = join(dir, "proj", "index.html");
+  const preview = join(dir, ".config/herdr-app/mods/html-preview");
+  mkdirSync(preview, { recursive: true });
+  writeFileSync(join(preview, "mod.json"), "{}");
+  writeFileSync(file, "<h1>hi</h1>\n");
+  const r = run(file, true, { XDG_CONFIG_HOME: "relative-config" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.did, `tab.new ${JSON.stringify({ name: "index.html", space: "s1", mod: "html-preview", props: { file, on: null } })}`);
 });
 
 test("a file:// link to a file already in a tab selects that tab", () => {
